@@ -2,8 +2,10 @@ import { CommonModule, Location, DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ReportService } from './report.service';
 import { ReportDetail, ReportRow, ReportRowUpdate } from './electron-api';
+import { ConfirmActionComponent } from './confirm-action.component';
 
 @Component({
   selector: 'app-report-detail',
@@ -39,7 +41,8 @@ export class ReportDetailComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private location: Location,
-    private reportService: ReportService
+    private reportService: ReportService,
+    private modalService: NgbModal
   ) {}
 
   ngOnInit(): void {
@@ -85,9 +88,12 @@ export class ReportDetailComponent implements OnInit {
 
   async delete(): Promise<void> {
     if (!this.report) return;
-    const confirmed = window.confirm(
-      `Delete "${this.report.name}" and all of its rows?`
-    );
+    const modalRef = this.modalService.open(ConfirmActionComponent);
+    const dialog = modalRef.componentInstance as ConfirmActionComponent;
+    dialog.title = 'Delete report';
+    dialog.message = `You are about to permanently delete "${this.report.name}" and all ${this.report.rows.length} of its rows from the local database. There is no undo.`;
+    dialog.confirmLabel = 'Delete report';
+    const confirmed = await modalRef.result.catch(() => false);
     if (!confirmed) return;
     this.deleting = true;
     try {

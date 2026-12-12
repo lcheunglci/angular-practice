@@ -11,7 +11,8 @@ Implemented and working. Run `npm run electron:start` to launch the desktop app.
 - Rebranded the app title/window name and installer product name from "ReportCsvElectron" to **Reports Insight**.
 - Replaced Electron's default top menu bar with a trimmed custom menu (`menu.js`): **File** (quit), **Edit** (clipboard ops), **View** (reload/devtools/zoom/fullscreen), **Help** (About dialog). Dropped the default **Window** menu and the "Learn More" Electron-docs link.
 - Added `sample-data/sample-report.csv` for manual testing.
-- Added a **Clear all** action on the All reports screen that deletes every report and all of its rows (`report:clear` IPC); it opens a warning modal with an "irreversible" checkbox that must be agreed to before proceeding.
+- Added a **Clear all** action on the All reports screen that deletes every report and all of its rows (`report:clear` IPC).
+- All destructive actions (Clear all, per-row Delete on the list, Delete report on the detail page) go through a shared `confirm-action` modal: warning text plus an "irreversible" checkbox that must be checked before the red confirm button enables. No `window.confirm` remains.
 - Added an **Edit rows** mode on the report detail screen: cells become inline inputs with per-row Save/Cancel and validation (whole-number Order ID, numeric Cost, required Date), persisting via `report:update-row` IPC.
 
 ## Architecture
@@ -27,6 +28,7 @@ src/app/                      Angular renderer
   reports-list.component.*    "All reports" screen
   report-detail.component.*   Per-report table + rename/delete
   add-report-modal.component.* File-picker + custom-name import dialog
+  confirm-action.component.*  Shared destructive-action modal (warning + acknowledgment checkbox)
   export.component.*          Export screen (JSON / xlsx / ods)
 sample-data/sample-report.csv Ready-made CSV for manual testing
 ```
@@ -69,8 +71,8 @@ Columns (header row, in any order): `date` (string), `orderId` (number), `descri
 
 ## App flows
 
-- **All reports** — left-side table of loaded reports (name, source file, row count, imported date), each row links to its detail page; **Add report** opens the modal (file picker + optional custom name); **Delete** per row; **Clear all** empties the database (with confirmation).
-- **Report detail** — sticky-free table of rows with a total-cost footer; sortable columns (Date / Order ID / Description / Cost, click header to toggle asc/desc); per-row **Copy** button writes the row to the clipboard as CSV (quotes fields containing commas/quotes/newlines); **Edit rows** mode turns cells into inputs with per-row Save/Cancel + validation; inline **Rename**; **Delete report** returns to the list.
+- **All reports** — left-side table of loaded reports (name, source file, row count, imported date), each row links to its detail page; **Add report** opens the modal (file picker + optional custom name); **Delete** per row and **Clear all** both use the shared acknowledgment modal before deleting.
+- **Report detail** — sticky-free table of rows with a total-cost footer; sortable columns (Date / Order ID / Description / Cost, click header to toggle asc/desc); per-row **Copy** button writes the row to the clipboard as CSV (quotes fields containing commas/quotes/newlines); **Edit rows** mode turns cells into inputs with per-row Save/Cancel + validation; inline **Rename**; **Delete report** (via the shared acknowledgment modal) returns to the list.
 - **Export** — pick a report, choose JSON / Excel (.xlsx) / LibreOffice (.ods), pick a save location.
 
 ## Commands

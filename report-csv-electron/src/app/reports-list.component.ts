@@ -5,7 +5,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { ReportService } from './report.service';
 import { ReportSummary } from './electron-api';
 import { AddReportModalComponent } from './add-report-modal.component';
-import { ConfirmClearAllComponent } from './confirm-clear-all.component';
+import { ConfirmActionComponent } from './confirm-action.component';
 
 @Component({
   selector: 'app-reports-list',
@@ -46,8 +46,11 @@ export class ReportsListComponent implements OnInit {
 
   async clearAll(): Promise<void> {
     if (this.reports.length === 0) return;
-    const modalRef = this.modalService.open(ConfirmClearAllComponent);
-    modalRef.componentInstance.reportCount = this.reports.length;
+    const modalRef = this.modalService.open(ConfirmActionComponent);
+    const dialog = modalRef.componentInstance as ConfirmActionComponent;
+    dialog.title = 'Clear all reports';
+    dialog.message = `You are about to permanently delete all ${this.reports.length} reports and every associated row from the local database. There is no undo.`;
+    dialog.confirmLabel = 'Delete all';
     const confirmed = await modalRef.result.catch(() => false);
     if (!confirmed) return;
     try {
@@ -69,9 +72,12 @@ export class ReportsListComponent implements OnInit {
   }
 
   async remove(report: ReportSummary): Promise<void> {
-    const confirmed = window.confirm(
-      `Delete "${report.name}" and all of its rows?`
-    );
+    const modalRef = this.modalService.open(ConfirmActionComponent);
+    const dialog = modalRef.componentInstance as ConfirmActionComponent;
+    dialog.title = 'Delete report';
+    dialog.message = `You are about to permanently delete "${report.name}" and all ${report.rowCount} of its rows from the local database. There is no undo.`;
+    dialog.confirmLabel = 'Delete report';
+    const confirmed = await modalRef.result.catch(() => false);
     if (!confirmed) return;
     try {
       await this.reportService.deleteReport(report.id);
